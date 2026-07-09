@@ -1,25 +1,28 @@
 (ns image-search.play
   (:refer-clojure :exclude [and or])
-  (:require [image-lib.images      :refer [find-images]]
-            [image-lib.core        :refer [best-image best-sub-image]]
-            [image-lib.keywords    :refer [find-sub-keywords]]
-            [image-lib.helper      :refer [image-path image-paths]]
-            [image-lib.preferences :refer [preference preference! preferences]]
-            [image-lib.search      :refer [in eq lt le gt ge
-                                           or and ]]
-            [image-lib.file        :refer [write]]
-            [image-search.core     :refer [all-images
-                                           db
-                                           fullsize
-                                           image-collection
-                                           images->
-                                           images
-                                           keyword-collection
-                                           large
-                                           medium
-                                           preferences-collection
-                                           thumbnail
-                                           open]]))
+  (:require
+   [image-lib.core        :refer [best-image best-sub-image]]
+   [image-lib.file        :refer [write]]
+   [image-lib.helper      :refer [image-path image-paths]]
+   [image-lib.images      :refer [find-images open-images]]
+   [image-lib.keywords    :refer [find-sub-keywords]]
+   [image-lib.preferences :refer [preference preference! preferences]]
+   [image-lib.search      :refer [in eq lt le gt ge
+                                  or and]]
+   [image-search.core     :refer [all-images
+                                  db
+                                  fullsize
+                                  image-collection
+                                  images->
+                                  images
+                                  keyword-collection
+                                  large
+                                  medium
+                                  preferences-collection
+                                  thumbnail
+                                  open]]
+   [clojure.java.shell    :refer [sh]]
+   [clojure.string        :as str]))
 
 
 (comment
@@ -30,7 +33,10 @@
   ;; Also the preferences can be viewed and set.
   (preferences db preferences-collection)
   (preference db preferences-collection "external-viewer")
-  (preference! db preferences-collection "external-viewer" "/usr/bin/open")
+  (preference! db preferences-collection "external-viewer" "/usr/bin/loupe")
+  (preference! db preferences-collection "external-viewer" "/usr/bin/gwenview")
+  ;; Restart the repl or re-evaluate this line in image-search.core
+  ;;(def external-viewer (preference db "preferences"   "external-viewer"))
 
   ;; Usually we don't want all the details about the images we find
   ;; We can use map, and a metadata field name as a function to give us
