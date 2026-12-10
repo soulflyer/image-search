@@ -1,4 +1,5 @@
 /target
+.cloverage
 /classes
 /checkouts
 pom.xml

@@ -11,4 +11,9 @@
 
   :main image-search.command-line
   :bin {:name "image-search"
-        :bin-path "~/bin"})
+        :bin-path "~/bin"}
+
+  :profiles {:dev {:source-paths ["dev"]
+                   :plugins [[lein-cloverage "1.2.4"]]}}
+
+  :aliases {"coverage" ["cloverage"]})

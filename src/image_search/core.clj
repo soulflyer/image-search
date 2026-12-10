@@ -1,37 +1,62 @@
 (ns image-search.core
-  (:refer-clojure :exclude [or and])
-  (:require [monger                [collection :as mc] [core :as mg]]
+  (:require [image-lib.images      :refer [open-images]]
             [image-lib.preferences :refer [preference]]
-            [image-lib.images      :refer [open-images]])
+            [monger.collection     :as mc]
+            [monger.core           :as mg])
   (:gen-class))
 
 
-(def database               "photos")
-(def keyword-collection     "keywords")
-(def preferences-collection "preferences")
-(def image-collection       "images")
-(def connection      (mg/connect))
-(def db              (mg/get-db connection database))
-(def all-images      (mc/find-maps db image-collection))
-(def thumbnail       (preference db "preferences" "thumbnail-directory"))
-(def medium          (preference db "preferences"    "medium-directory"))
-(def large           (preference db "preferences"     "large-directory"))
-(def fullsize        (preference db "preferences"  "fullsize-directory"))
-(def external-viewer (preference db "preferences"     "external-viewer"))
+(def defaults
+  {:database               "photos"
+   :image-collection       "images"
+   :keyword-collection     "keywords"
+   :preferences-collection "preferences"})
+
+
+(defn load-preferences
+  "Read the image directories and viewer from the preferences collection."
+  [db preferences-collection]
+  {:thumbnail       (preference db preferences-collection "thumbnail-directory")
+   :medium          (preference db preferences-collection "medium-directory")
+   :large           (preference db preferences-collection "large-directory")
+   :fullsize        (preference db preferences-collection "fullsize-directory")
+   :external-viewer (preference db preferences-collection "external-viewer")})
+
+
+(defn make-context
+  "Build an application context from already-loaded data. Pure."
+  [options images preferences]
+  (let [{:keys [database image-collection keyword-collection preferences-collection]}
+        (merge defaults options)]
+    {:database               database
+     :image-collection       image-collection
+     :keyword-collection     keyword-collection
+     :preferences-collection preferences-collection
+     :all-images             images
+     :preferences            preferences
+     :open-fn                open-images}))
+
+
+(defn connect
+  "Connect to Mongo and load the application context.
+
+  This is the only function in the namespace that talks to the database."
+  ([] (connect {}))
+  ([options]
+   (let [{:keys [database image-collection preferences-collection]}
+         (merge defaults options)
+         connection (mg/connect)
+         db         (mg/get-db connection database)]
+     (assoc (make-context options
+                          (mc/find-maps db image-collection)
+                          (load-preferences db preferences-collection))
+            :db         db
+            :connection connection))))
 
 
 (defn open
-  ([pics]
-   (open pics medium))
-  ([pics size]
-   (open-images pics size external-viewer)))
-
-
-(defmacro images-> [& forms]
-  `(-> all-images
-     ~@forms))
-
-
-(defmacro images [& forms]
-  `(-> all-images
-     ~@forms))
+  ([ctx pics]
+   (open ctx pics :medium))
+  ([ctx pics size]
+   (let [{:keys [preferences open-fn]} ctx]
+     (open-fn pics (get preferences size) (:external-viewer preferences)))))

@@ -28,7 +28,28 @@ To see all the available options do this:
 
 ### Repl 
 
-For more complex queries use find-images as a clojure library .The files play.clj and search.clj are good starting points.
+For more complex queries use image-search as a Clojure library. The REPL
+helpers live in `image-search.repl`; call `init!` once to connect and populate
+the convenience vars:
+
+```clojure
+(require '[image-search.repl :refer [init! images open medium]]
+         '[image-lib.search  :refer [eq in]])
+
+(init!)                      ; connects to Mongo and loads the images
+(images
+  (eq :ISO-Speed-Ratings 640)
+  (open medium))
+```
+
+The examples in `dev/image_search/play.clj` are good starting points.
+
+## Testing
+
+`lein test` runs the unit tests. They do not need a running Mongo database.
+
+`lein coverage` runs the tests with cloverage and writes an HTML report to
+`target/coverage/index.html`.
 
 ## Setup
 

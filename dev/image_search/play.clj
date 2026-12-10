@@ -9,12 +9,13 @@
    [image-lib.preferences :refer [preference preference! preferences]]
    [image-lib.search      :refer [in eq lt le gt ge
                                   or and]]
-   [image-search.core     :refer [all-images
+   [image-search.repl     :refer [all-images
                                   db
                                   fullsize
                                   image-collection
                                   images->
                                   images
+                                  init!
                                   keyword-collection
                                   large
                                   medium
@@ -26,6 +27,9 @@
 
 
 (comment
+  ;; Connect to Mongo and populate the REPL vars before evaluating the rest.
+  (init!)
+
   ;; The main functions from image-lib are available here:
   (find-images db image-collection "ISO-Speed-Ratings" "640")
   (find-sub-keywords db keyword-collection "Iain Wood")
