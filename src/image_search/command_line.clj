@@ -1,5 +1,6 @@
 (ns image-search.command-line
   (:require [clojure.tools.cli   :refer [parse-opts]]
+            [image-lib.helper    :refer [clean-number-string]]
             [image-search.core   :as core]
             [image-search.output :as output]
             [image-search.query  :as query])
@@ -26,10 +27,28 @@
    ["-o" "--open"]])
 
 
+(defn- numeric-value?
+  [value]
+  (boolean (seq (clean-number-string value))))
+
+
+(defn- validate-options
+  "Add semantic validation errors to the result of parse-opts."
+  [{:keys [options] :as parsed}]
+  (let [shutter-error (when (and (some? (:shutter options))
+                                 (not (numeric-value? (:shutter options))))
+                        (str "Invalid value for --shutter: "
+                             (pr-str (:shutter options))
+                             " (expected a number)"))]
+    (cond-> parsed
+      shutter-error (update :errors (fnil conj []) shutter-error))))
+
+
 (defn parse-args
-  "Parse command-line arguments. Pure."
+  "Parse and validate command-line arguments. Pure."
   [args]
-  (parse-opts args cli-options))
+  (-> (parse-opts args cli-options)
+      validate-options))
 
 
 (defn help-text

@@ -33,6 +33,14 @@
     (is (= [(first images) (nth images 2)]
            (query/filter-images images {:project "10-road"}))))
 
+  (testing "shutter speed matches the Exposure-Time field"
+    (is (= [(first images)] (query/filter-images images {:shutter 160})))
+    (is (= [(first images)] (query/filter-images images {:shutter "160"})))
+    (is (= [(first images)] (query/filter-images images {:shutter "1/160"})))
+    (is (= [(nth images 1)] (query/filter-images images {:shutter "1/60"})))
+    (is (= [(nth images 2)] (query/filter-images images {:shutter "800"})))
+    (is (= images (query/filter-images images {:shutter nil}))))
+
   (testing "keywords match a member exactly when the field is a collection"
     (is (= (take 2 images)
            (query/filter-images images {:keyword "Eukaryotes"})))

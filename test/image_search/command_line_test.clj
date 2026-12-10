@@ -5,8 +5,10 @@
 
 
 (def images
-  [{:Year 2015 :Month 3 :Project "10-Road" :Version "v1"}
-   {:Year 2016 :Month 4 :Project "phone"   :Version "v2"}])
+  [{:Year 2015 :Month 3 :Project "10-Road" :Version "v1"
+    :Exposure-Time "1/160"}
+   {:Year 2016 :Month 4 :Project "phone"   :Version "v2"
+    :Exposure-Time "1/60"}])
 
 
 (def preferences
@@ -35,7 +37,16 @@
     (is (true? (:help (:options (cli/parse-args ["-h"]))))))
 
   (testing "invalid options produce errors"
-    (is (seq (:errors (cli/parse-args ["--not-an-option"]))))))
+    (is (seq (:errors (cli/parse-args ["--not-an-option"])))))
+
+  (testing "a numeric shutter is accepted"
+    (is (empty? (:errors (cli/parse-args ["-s" "160"]))))
+    (is (empty? (:errors (cli/parse-args ["-s" "1/160"])))))
+
+  (testing "a non-numeric shutter is an error"
+    (let [{:keys [errors]} (cli/parse-args ["-s" "abc"])]
+      (is (= 1 (count errors)))
+      (is (re-find #"--shutter" (first errors))))))
 
 
 (deftest help-text-test
@@ -56,6 +67,15 @@
   (testing "paths output, using the options as filters"
     (let [printed (atom [])
           result  (cli/run ctx {:year "2015"}
+                           {:print-fn #(swap! printed conj %)
+                            :open-fn  (fn [& _])})]
+      (is (= [(first images)] result))
+      (is (= ["2015/3/10-Road/v1.jpg"] @printed))))
+
+  (testing "shutter is applied to the exposure time"
+    (let [printed (atom [])
+          options (:options (cli/parse-args ["-s" "160"]))
+          result  (cli/run ctx options
                            {:print-fn #(swap! printed conj %)
                             :open-fn  (fn [& _])})]
       (is (= [(first images)] result))
@@ -100,6 +120,19 @@
       (is (empty? @printed))
       (is (= "Unknown option: \"--nope\"" (first @errored)))
       (is (.contains (last @errored) "Usage:"))))
+
+  (testing "an invalid shutter exits 1 without connecting"
+    (let [printed   (atom [])
+          errored   (atom [])
+          connected (atom false)]
+      (is (= 1 (cli/run-main
+                 (cli/parse-args ["-s" "abc"])
+                 {:print-fn   #(swap! printed conj %)
+                  :error-fn   #(swap! errored conj %)
+                  :connect-fn (fn [_] (reset! connected true))})))
+      (is (false? @connected))
+      (is (empty? @printed))
+      (is (some #(.contains % "--shutter") @errored))))
 
   (testing "valid options connect and run"
     (let [printed   (atom [])
