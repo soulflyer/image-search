@@ -13,4 +13,6 @@ pom.xml.asc
 .#*
 .tmux
 .clj-kondo/.cache
+.clj-kondo/imports
+/.lsp
 .envrc
