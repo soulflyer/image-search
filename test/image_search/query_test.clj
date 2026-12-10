@@ -48,6 +48,22 @@
            (query/filter-images images {:keyword "Unidentified nudibranch"})))
     (is (empty? (query/filter-images images {:keyword "nudibranch"}))))
 
+  (testing "keyword searches include sub-keywords when an index is supplied"
+    (let [hierarchy  {"Parent"     {:_id "Parent"     :sub ["Child"]}
+                      "Child"      {:_id "Child"      :sub ["Grandchild"]}
+                      "Grandchild" {:_id "Grandchild" :sub []}}
+          pics       [{:Keywords ["Parent"]}
+                      {:Keywords ["Child"]}
+                      {:Keywords ["Grandchild"]}
+                      {:Keywords ["Other"]}]]
+      (is (= [(first pics)]
+             (query/filter-images pics {:keyword "Parent"})))
+      (is (= (take 3 pics)
+             (query/filter-images pics {:keyword "Parent"} hierarchy)))
+      (is (= [(nth pics 1) (nth pics 2)]
+             (query/filter-images pics {:keyword "Child"} hierarchy)))
+      (is (empty? (query/filter-images pics {:keyword "Unknown"} hierarchy)))))
+
   (testing "model uses a case-insensitive substring match"
     (is (= [(first images)] (query/filter-images images {:model "nikon"})))
     (is (= [(nth images 1)] (query/filter-images images {:model "PHONE"}))))

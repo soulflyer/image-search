@@ -6,9 +6,13 @@
 
 (def images
   [{:Year 2015 :Month 3 :Project "10-Road" :Version "v1"
-    :Exposure-Time "1/160"}
+    :Exposure-Time "1/160" :Keywords ["Eukaryotes"]}
    {:Year 2016 :Month 4 :Project "phone"   :Version "v2"
-    :Exposure-Time "1/60"}])
+    :Exposure-Time "1/60"  :Keywords ["Nudibranch"]}])
+
+(def keyword-index
+  {"Eukaryotes" {:_id "Eukaryotes" :sub ["Nudibranch"]}
+   "Nudibranch" {:_id "Nudibranch" :sub []}})
 
 
 (def preferences
@@ -28,10 +32,11 @@
       (is (nil? (:count options)))))
 
   (testing "flags and values"
-    (let [options (:options (cli/parse-args ["-c" "-y" "2015" "-M" "Nikon"]))]
+    (let [options (:options (cli/parse-args ["-c" "-y" "2015" "-M" "Nikon" "-K" "tags"]))]
       (is (true? (:count options)))
       (is (= "2015" (:year options)))
-      (is (= "Nikon" (:model options)))))
+      (is (= "Nikon" (:model options)))
+      (is (= "tags" (:keyword-collection options)))))
 
   (testing "help"
     (is (true? (:help (:options (cli/parse-args ["-h"]))))))
@@ -80,6 +85,18 @@
                             :open-fn  (fn [& _])})]
       (is (= [(first images)] result))
       (is (= ["2015/3/10-Road/v1.jpg"] @printed))))
+
+  (testing "keyword search includes sub-keywords from the context"
+    (let [printed (atom [])
+          options (:options (cli/parse-args ["-k" "Eukaryotes"]))
+          result  (cli/run (assoc ctx :keywords keyword-index)
+                           options
+                           {:print-fn #(swap! printed conj %)
+                            :open-fn  (fn [& _])})]
+      (is (= images result))
+      (is (= ["2015/3/10-Road/v1.jpg"
+              "2016/4/phone/v2.jpg"]
+             @printed))))
 
   (testing "open output"
     (let [calls  (atom [])
@@ -138,11 +155,12 @@
     (let [printed   (atom [])
           connected (atom nil)]
       (is (= 0 (cli/run-main
-                 {:options {:count true} :summary "SUMMARY" :errors nil}
+                 (cli/parse-args ["-c" "-K" "tags"])
                  {:print-fn   #(swap! printed conj %)
                   :connect-fn (fn [options]
                                 (reset! connected options)
                                 ctx)
                   :open-fn    (fn [& _])})))
-      (is (= {:count true} @connected))
+      (is (= "tags" (:keyword-collection @connected)))
+      (is (true? (:count @connected)))
       (is (= ["2"] @printed)))))

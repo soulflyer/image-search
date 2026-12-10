@@ -23,7 +23,7 @@
    ["-m" "--month MONTH" "search on MONTH"]
    ["-M" "--model MODEL" "search by camera model"]
    ["-p" "--project PROJECT" "search photos in PROJECT"]
-   ["-k" "--keyword KEYWORD" "search for KEYWORD"]
+   ["-k" "--keyword KEYWORD" "search for KEYWORD or its sub-keywords"]
    ["-o" "--open"]])
 
 
@@ -66,8 +66,8 @@
   "Filter the context's images and emit the requested output.
 
   All IO is performed through the injected print-fn and open-fn."
-  [{:keys [all-images] :as ctx} options {:keys [print-fn open-fn]}]
-  (let [images (query/filter-images all-images options)]
+  [{:keys [all-images keywords] :as ctx} options {:keys [print-fn open-fn]}]
+  (let [images (query/filter-images all-images options keywords)]
     (cond
       (:count options) (output/emit-count! images print-fn)
       (:open options)  (output/emit-open! ctx images open-fn)
