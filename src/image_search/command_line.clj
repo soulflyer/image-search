@@ -55,15 +55,43 @@
       :else            (output/emit-paths! images print-fn))))
 
 
+(defn run-main
+  "Handle the parsed command line and return an exit code.
+
+  IO and the database connection are injected so this can be tested without
+  exiting the process or touching Mongo."
+  [{:keys [options summary errors]}
+   {:keys [print-fn error-fn open-fn connect-fn]
+    :or   {print-fn   println
+           error-fn   (fn [line] (binding [*out* *err*] (println line)))
+           open-fn    core/open
+           connect-fn core/connect}}]
+  (cond
+    (:help options)
+    (do
+      (print-fn (help-text summary))
+      0)
+
+    (seq errors)
+    (do
+      (doseq [error errors]
+        (error-fn error))
+      (error-fn (help-text summary))
+      1)
+
+    :else
+    (let [ctx (connect-fn options)]
+      (run ctx options
+           {:print-fn print-fn
+            :open-fn  open-fn})
+      (when (:open options)
+        (shutdown-agents))
+      0)))
+
+
 (defn -main
   "Searches for image details from a mongo database"
   [& args]
-  (let [{:keys [options summary]} (parse-args args)]
-    (if (:help options)
-      (println (help-text summary))
-      (let [ctx (core/connect options)]
-        (run ctx options
-             {:print-fn println
-              :open-fn  core/open})
-        (when (:open options)
-          (shutdown-agents))))))
+  (let [exit-code (run-main (parse-args args) {})]
+    (when-not (zero? exit-code)
+      (System/exit exit-code))))

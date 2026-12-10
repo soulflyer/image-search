@@ -69,3 +69,47 @@
                                        (swap! calls conj [ctx images size]))})]
       (is (= images result))
       (is (= [[ctx images :medium]] @calls)))))
+
+
+(deftest run-main-test
+  (testing "help prints to stdout and returns 0"
+    (let [printed (atom [])]
+      (is (= 0 (cli/run-main
+                 {:options {:help true} :summary "SUMMARY" :errors nil}
+                 {:print-fn #(swap! printed conj %)})))
+      (is (= 1 (count @printed)))
+      (is (.contains (first @printed) "Usage:"))))
+
+  (testing "help takes precedence over errors"
+    (let [printed (atom [])
+          errored (atom [])]
+      (is (= 0 (cli/run-main
+                 {:options {:help true} :summary "SUMMARY" :errors ["bad option"]}
+                 {:print-fn #(swap! printed conj %)
+                  :error-fn #(swap! errored conj %)})))
+      (is (empty? @errored))
+      (is (= 1 (count @printed)))))
+
+  (testing "parse errors go to stderr and return 1"
+    (let [printed (atom [])
+          errored (atom [])]
+      (is (= 1 (cli/run-main
+                 {:options {} :summary "SUMMARY" :errors ["Unknown option: \"--nope\""]}
+                 {:print-fn #(swap! printed conj %)
+                  :error-fn #(swap! errored conj %)})))
+      (is (empty? @printed))
+      (is (= "Unknown option: \"--nope\"" (first @errored)))
+      (is (.contains (last @errored) "Usage:"))))
+
+  (testing "valid options connect and run"
+    (let [printed   (atom [])
+          connected (atom nil)]
+      (is (= 0 (cli/run-main
+                 {:options {:count true} :summary "SUMMARY" :errors nil}
+                 {:print-fn   #(swap! printed conj %)
+                  :connect-fn (fn [options]
+                                (reset! connected options)
+                                ctx)
+                  :open-fn    (fn [& _])})))
+      (is (= {:count true} @connected))
+      (is (= ["2"] @printed)))))
