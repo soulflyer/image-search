@@ -20,11 +20,18 @@ file with `-D`, `--database-path` or the `DATABASE_PATH` environment variable:
 image-search only reads the database, so it can safely run while photo-api is
 using it.
 
+## Backup
+
+The database file is shared with photo-api. Do not copy it while that API is
+running; take a consistent snapshot with `VACUUM INTO` or `.backup` instead.
+See the backup section in the photo-api README:
+https://github.com/soulflyer/photo-api#backup-and-sync
+
 ## Usage
 
 ### Command line
 
-image-search can be called from the command line for simple queries. I build it with `lein bin` which creates the executable and moves it to `~/bin/image-search`. It can also be built using `lein uberjar` and run with `java -jar target/image-search-0.1.0-standalone.jar` or something similar.
+image-search can be called from the command line for simple queries. I build it with `lein bin` which creates the executable and moves it to `~/bin/image-search`. It can also be built using `lein uberjar` and run with `java -jar target/image-search-0.2.0-standalone.jar` or something similar.
 
 This one will return a count of all images taken in 2015 with an ISO of 640
 
