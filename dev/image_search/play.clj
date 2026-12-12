@@ -6,7 +6,7 @@
    [image-lib.helper      :refer [image-path image-paths]]
    [image-lib.images      :refer [find-images open-images]]
    [image-lib.keywords    :refer [find-sub-keywords]]
-   [image-lib.preferences :refer [preference preference! preferences]]
+   [image-lib.preferences :refer [preference preferences]]
    [image-lib.search      :refer [in eq lt le gt ge
                                   or and]]
    [image-search.repl     :refer [all-images
@@ -27,20 +27,18 @@
 
 
 (comment
-  ;; Connect to Mongo and populate the REPL vars before evaluating the rest.
+  ;; Open the read-only SQLite database and populate the REPL vars before
+  ;; evaluating the rest.
   (init!)
 
   ;; The main functions from image-lib are available here:
   (find-images db image-collection "ISO-Speed-Ratings" "640")
   (find-sub-keywords db keyword-collection "Iain Wood")
 
-  ;; Also the preferences can be viewed and set.
+  ;; image-search opens the database read-only, so preferences must be changed
+  ;; with photo-api or another writable client. They can still be viewed here.
   (preferences db preferences-collection)
   (preference db preferences-collection "external-viewer")
-  (preference! db preferences-collection "external-viewer" "/usr/bin/loupe")
-  (preference! db preferences-collection "external-viewer" "/usr/bin/gwenview")
-  ;; Restart the repl or re-evaluate this line in image-search.core
-  ;;(def external-viewer (preference db "preferences"   "external-viewer"))
 
   ;; Usually we don't want all the details about the images we find
   ;; We can use map, and a metadata field name as a function to give us

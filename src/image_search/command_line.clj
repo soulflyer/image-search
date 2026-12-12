@@ -9,12 +9,7 @@
 
 (def cli-options
   [["-c" "--count" "Counts the results"]
-   ["-D" "--database DATABASE" "specifies database to use"
-    :default "photos"]
-   ["-I" "--image-collection IMAGE-COLLECTION" "specifies the image collection"
-    :default "images"]
-   ["-K" "--keyword-collection KEYWORD-COLLECTION" "specifies the keyword collection"
-    :default "keywords"]
+   ["-D" "--database-path PATH" "path to the SQLite database (default ~/Pictures/photos.db)"]
    ["-h" "--help"]
    ["-i" "--iso ISO" "Search on ISO value"]
    ["-s" "--shutter SHUTTER-SPEED" "search on SHUTTER-SPEED"]
@@ -58,7 +53,7 @@
     "and Year, Month. Project values.\n"
     "For more complex searches involving nested AND and OR or more esoteric\n"
     "exif/iptc data, start the repl and use the image-search.repl library.\n\n"
-    "Usage:\nimage-search [options] keyword\n\nOptions:\n"
+    "Usage:\nimage-search [options]\n\nOptions:\n"
     summary))
 
 
@@ -78,7 +73,7 @@
   "Handle the parsed command line and return an exit code.
 
   IO and the database connection are injected so this can be tested without
-  exiting the process or touching Mongo."
+  exiting the process or opening the real database."
   [{:keys [options summary errors]}
    {:keys [print-fn error-fn open-fn connect-fn]
     :or   {print-fn   println
@@ -109,7 +104,7 @@
 
 
 (defn -main
-  "Searches for image details from a mongo database"
+  "Searches for image details in the photos SQLite database"
   [& args]
   (let [exit-code (run-main (parse-args args) {})]
     (when-not (zero? exit-code)

@@ -25,18 +25,16 @@
 (deftest parse-args-test
   (testing "defaults"
     (let [options (:options (cli/parse-args []))]
-      (is (= "photos" (:database options)))
-      (is (= "images" (:image-collection options)))
-      (is (= "keywords" (:keyword-collection options)))
+      (is (nil? (:database-path options)))
       (is (nil? (:help options)))
       (is (nil? (:count options)))))
 
   (testing "flags and values"
-    (let [options (:options (cli/parse-args ["-c" "-y" "2015" "-M" "Nikon" "-K" "tags"]))]
+    (let [options (:options (cli/parse-args ["-c" "-y" "2015" "-M" "Nikon" "-D" "/tmp/photos.db"]))]
       (is (true? (:count options)))
       (is (= "2015" (:year options)))
       (is (= "Nikon" (:model options)))
-      (is (= "tags" (:keyword-collection options)))))
+      (is (= "/tmp/photos.db" (:database-path options)))))
 
   (testing "help"
     (is (true? (:help (:options (cli/parse-args ["-h"]))))))
@@ -155,12 +153,12 @@
     (let [printed   (atom [])
           connected (atom nil)]
       (is (= 0 (cli/run-main
-                 (cli/parse-args ["-c" "-K" "tags"])
+                 (cli/parse-args ["-c" "-D" "/tmp/photos.db"])
                  {:print-fn   #(swap! printed conj %)
                   :connect-fn (fn [options]
                                 (reset! connected options)
                                 ctx)
                   :open-fn    (fn [& _])})))
-      (is (= "tags" (:keyword-collection @connected)))
+      (is (= "/tmp/photos.db" (:database-path @connected)))
       (is (true? (:count @connected)))
       (is (= ["2"] @printed)))))

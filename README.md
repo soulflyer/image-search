@@ -1,16 +1,24 @@
 # image-search
 
-Searches a mongo database for images with specified metadata. Certain assumptions are made about the files containing the pics:
+Searches a SQLite database for images with specified metadata. Certain assumptions are made about the files containing the pics:
 
 The pictures are stored in various sizes. In each size, the last part of the pathname is of the form: yyyy/mm/dd-project-name
 
-The mongo database contains collections for the images, the keywords and the preferences. The keyword collection is a heirarchy, and searching for a keyword using image search will search for images containing that keyword or any of its sub keywords.
+The SQLite database contains tables for the images, the keywords and the preferences. The keywords form a hierarchy, and searching for a keyword using image search will search for images containing that keyword or any of its sub keywords.
 
 Check out my other projects for more info on creating and maintaining the database. Image-search is basically a wrapper for the [image-lib project](http://github.com/soulflyer/image-lib)
 
 ## Installation
 
 Download from <http://github.com/soulflyer/image-search>
+
+The database defaults to `~/Pictures/photos.db`. Point image-search at another
+file with `-D`, `--database-path` or the `DATABASE_PATH` environment variable:
+
+    image-search -D /path/to/photos.db -c -y 2015
+
+image-search only reads the database, so it can safely run while photo-api is
+using it.
 
 ## Usage
 
@@ -36,7 +44,7 @@ the convenience vars:
 (require '[image-search.repl :refer [init! images open medium]]
          '[image-lib.search  :refer [eq in]])
 
-(init!)                      ; connects to Mongo and loads the images
+(init!)                      ; opens the SQLite database and loads the images
 (images
   (eq :ISO-Speed-Ratings 640)
   (open medium))
@@ -46,14 +54,14 @@ The examples in `dev/image_search/play.clj` are good starting points.
 
 ## Testing
 
-`lein test` runs the unit tests. They do not need a running Mongo database.
+`lein test` runs the unit tests. They do not need the photos database.
 
 `lein coverage` runs the tests with cloverage and writes an HTML report to
 `target/coverage/index.html`.
 
 ## Setup
 
-There is a collection of preferences in the database. Most important are the paths to the various sizes of images, and the path to the executable for opening the files. These should be set to the correct values for your own system. Default file opener is /usr/bin/open which is fine for OSX. 
+There is a set of preferences in the database. Most important are the paths to the various sizes of images, and the path to the executable for opening the files. These should be set to the correct values for your own system. Default file opener is /usr/bin/open which is fine for OSX. Preferences are stored in the `preferences` table and can be changed with photo-api. 
 
 ## Commands
 
@@ -73,7 +81,7 @@ If metadate-field is a collection then an exact case sensitive match to one of t
 
 ### open
 
-This will open all the images in the list. The size of image is selected with the second parameter, thumbnail medium large or fullsize. The paths for these are all looked up in the preferences collection in the database. 
+This will open all the images in the list. The size of image is selected with the second parameter, thumbnail medium large or fullsize. The paths for these are all looked up in the preferences table in the database. 
 
     (open images medium)
     

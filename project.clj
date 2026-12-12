@@ -7,7 +7,9 @@
   :dependencies [[org.clojure/clojure "1.11.1"]
                  [org.clojure/tools.cli "1.0.214"]
                  [org.slf4j/slf4j-nop "2.0.6"]
-                 [image-lib "0.2.6"]]
+                 [com.github.seancorfield/next.jdbc "1.4.72"]
+                 [image-lib "0.3.1"]
+                 [org.xerial/sqlite-jdbc "3.49.1.0"]]
 
   :main image-search.command-line
   :bin {:name "image-search"

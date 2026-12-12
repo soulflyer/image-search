@@ -19,7 +19,7 @@
 
 
 (defn init!
-  "Connect to Mongo and populate the REPL vars."
+  "Connect to the SQLite database and populate the REPL vars."
   ([] (init! {}))
   ([options]
    (let [ctx (core/connect options)]

@@ -1,8 +1,8 @@
 (ns image-search.core-test
-  (:require [clojure.test      :refer [deftest is testing]]
-            [image-search.core :as core]
-            [monger.collection :as mc]
-            [monger.core       :as mg]))
+  (:require [clojure.test       :refer [deftest is testing]]
+            [image-lib.images   :as ilim]
+            [image-lib.keywords :as ilk]
+            [image-search.core  :as core]))
 
 
 (def images
@@ -20,9 +20,28 @@
    {:_id "Nudibranch" :sub []}])
 
 
+(deftest database-path-test
+  (testing "an explicit path is used"
+    (is (= "/tmp/photos.db" (core/database-path {:database-path "/tmp/photos.db"}))))
+
+  (testing "a leading ~ is expanded"
+    (is (= (str (System/getProperty "user.home") "/Pictures/photos.db")
+           (core/database-path {:database-path "~/Pictures/photos.db"}))))
+
+  (testing "the default lives under the home directory"
+    (is (= (str (System/getProperty "user.home") "/Pictures/photos.db")
+           core/default-database-path))))
+
+
+(deftest datasource-test
+  (testing "the database is opened read-only"
+    (is (= "jdbc:sqlite:file:/tmp/photos.db?mode=ro&busy_timeout=5000"
+           (str (core/datasource "/tmp/photos.db"))))))
+
+
 (deftest make-context-test
   (let [ctx (core/make-context {} images preferences)]
-    (is (= "photos" (:database ctx)))
+    (is (= core/default-database-path (:database-path ctx)))
     (is (= "images" (:image-collection ctx)))
     (is (= "keywords" (:keyword-collection ctx)))
     (is (= "preferences" (:preferences-collection ctx)))
@@ -31,12 +50,12 @@
     (is (fn? (:open-fn ctx))))
 
   (testing "options override the defaults"
-    (let [ctx (core/make-context {:database               "test-db"
+    (let [ctx (core/make-context {:database-path          "/tmp/test.db"
                                   :image-collection       "pics"
                                   :keyword-collection     "tags"
                                   :preferences-collection "prefs"}
                                  images preferences)]
-      (is (= "test-db" (:database ctx)))
+      (is (= "/tmp/test.db" (:database-path ctx)))
       (is (= "pics" (:image-collection ctx)))
       (is (= "tags" (:keyword-collection ctx)))
       (is (= "prefs" (:preferences-collection ctx)))))
@@ -65,32 +84,26 @@
 
 (deftest connect-test
   (let [lookups (atom [])]
-    (with-redefs [mg/connect (fn [] ::connection)
-                  mg/get-db (fn [connection database]
-                              {:connection connection :database database})
-                  mc/find-maps
-                  (fn
-                    ([db collection]
-                     (swap! lookups conj [collection])
-                     (cond
-                       (= collection "prefs") [{:_id "medium-directory" :path "/medium"}]
-                       (= collection "tags")  keyword-docs
-                       :else                  images))
-                    ([db collection query]
-                     (let [id (:_id query)]
-                       [{:_id id :path (str "/" id)}])))]
-      (let [ctx (core/connect {:database               "test-db"
-                               :image-collection       "pics"
-                               :keyword-collection     "tags"
-                               :preferences-collection "prefs"})]
-        (is (= "test-db" (:database ctx)))
+    (with-redefs [core/datasource      (fn [path]
+                                         (swap! lookups conj path)
+                                         ::db)
+                  core/load-preferences (fn [_ _] preferences)
+                  ilim/all-images      (fn [db image-collection]
+                                         (swap! lookups conj [db image-collection])
+                                         images)
+                  ilk/keyword-index    (fn [db keyword-collection]
+                                         (swap! lookups conj [db keyword-collection])
+                                         (core/index-keywords keyword-docs))]
+      (let [ctx (core/connect {:database-path      "/tmp/test.db"
+                               :image-collection   "pics"
+                               :keyword-collection "tags"})]
+        (is (= "/tmp/test.db" (:database-path ctx)))
         (is (= "pics" (:image-collection ctx)))
         (is (= "tags" (:keyword-collection ctx)))
         (is (= #{"Eukaryotes" "Nudibranch"} (set (keys (:keywords ctx)))))
         (is (= images (:all-images ctx)))
-        (is (= "/medium-directory" (get-in ctx [:preferences :medium])))
-        (is (= "/external-viewer" (get-in ctx [:preferences :external-viewer])))
-        (is (= {:connection ::connection :database "test-db"} (:db ctx)))
-        (is (= ::connection (:connection ctx)))
-        (is (some #{["pics"]} @lookups))
-        (is (some #{["tags"]} @lookups))))))
+        (is (= preferences (:preferences ctx)))
+        (is (= ::db (:db ctx)))
+        (is (some #{"/tmp/test.db"} @lookups))
+        (is (some #{[::db "pics"]} @lookups))
+        (is (some #{[::db "tags"]} @lookups))))))

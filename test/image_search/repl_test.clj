@@ -18,14 +18,14 @@
 
 
 (deftest init-test
-  (let [ctx (core/make-context {:database "test-db"} images preferences)]
+  (let [ctx (core/make-context {:database-path "/tmp/test.db"} images preferences)]
     (with-redefs [core/connect (fn [_] ctx)]
       (is (= ctx (repl/init! {})))
       (is (= ctx repl/context))
       (is (= images repl/all-images))
       (is (= "/medium" repl/medium))
       (is (= "/viewer" repl/external-viewer))
-      (is (= "test-db" (:database repl/context))))))
+      (is (= "/tmp/test.db" (:database-path repl/context))))))
 
 
 (deftest images-macro-test
